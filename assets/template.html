@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>動く年賀状 2027 未年</title>
+<!--
+  jp-nengajo テンプレート（はがき比 1000×1480）
+  ・文字はすべて HTML テキスト。画像にしない（崩れ・ぼやけ防止）
+  ・動きはすべて render(t) で決まる。CSS の animation / transition は使わない
+  ・差し替える場所には data-field を付けてある（kashi / body / date / name / eto）
+  ・?guides=1 で印刷の安全領域、?capture=1 で書き出しモード
+-->
+<style>
+  :root{
+    --paper:#f6efdf;
+    --ink:#231c18;
+    --shu:#c63a2f;
+    --gold:#b8913a;
+    --mincho:"Yu Mincho","YuMincho","Hiragino Mincho ProN","Hiragino Mincho Pro","Noto Serif JP","Noto Serif CJK JP","BIZ UDPMincho",serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{position:relative;overflow:hidden;background:#d8d0bf}
+  body.capture{background:var(--paper)}
+
+  #card{position:absolute;left:50%;top:50%;width:1000px;height:1480px;overflow:hidden;
+        background:var(--paper);color:var(--ink);font-family:var(--mincho);
+        transform-origin:center center;transform:translate(-50%,-50%)}
+  body.capture #card{left:0;top:0;transform:none!important}
+  #art{position:absolute;inset:0;width:100%;height:100%;display:block}
+
+  /* ---- 縦書きの基本 ---- */
+  .tate{position:absolute;writing-mode:vertical-rl;text-orientation:mixed;
+        white-space:nowrap;line-break:strict;font-kerning:normal}
+  .tate .line{display:block}
+  .tcu{text-combine-upright:all}   /* 2桁までの半角数字・!! 用 */
+
+  /* ---- 配置（右から：賀詞 → 本文 → 日付 → 名前） ---- */
+  #kashi{top:112px;right:96px;font-size:140px;font-weight:700;line-height:1;letter-spacing:.1em;
+         background:linear-gradient(to bottom,var(--ink) 0%,var(--ink) 42%,#e9c873 48%,#fff4cf 50%,#e9c873 52%,var(--ink) 58%,var(--ink) 100%);
+         background-size:100% 300%;background-position:50% 0%;
+         -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+  #body{top:168px;right:330px;font-size:38px;line-height:1.9;letter-spacing:.12em}
+  #date{top:474px;right:566px;font-size:34px;letter-spacing:.14em}
+  #name{top:548px;right:668px;font-size:46px;font-weight:600;letter-spacing:.2em}
+
+  /* 干支の朱印 */
+  #seal{position:absolute;top:752px;right:118px;width:104px;height:104px;border-radius:10px;
+        background:var(--shu);color:var(--paper);display:grid;place-items:center;
+        font-size:70px;font-weight:700;line-height:1;transform:rotate(-5deg);
+        box-shadow:inset 0 0 0 4px var(--shu),inset 0 0 0 7px rgba(246,239,223,.55)}
+
+  /* 印刷の安全領域（外周5mm＝50px） */
+  #guides{display:none;position:absolute;inset:50px;border:2px dashed rgba(0,120,255,.7);pointer-events:none}
+  body.guides #guides{display:block}
+</style>
+</head>
+<body>
+<div id="card">
+  <svg id="art" viewBox="0 0 1000 1480" aria-hidden="true">
+    <defs>
+      <radialGradient id="paperGrad" cx="50%" cy="38%" r="75%">
+        <stop offset="0" stop-color="#fbf6ea"/>
+        <stop offset="1" stop-color="#eee2c6"/>
+      </radialGradient>
+      <radialGradient id="sunGlow" cx="50%" cy="50%" r="50%">
+        <stop offset="0.55" stop-color="#f3b36a" stop-opacity=".55"/>
+        <stop offset="1" stop-color="#f3b36a" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="kasumiGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#e6c877"/>
+        <stop offset="1" stop-color="#c9a24c"/>
+      </linearGradient>
+      <!-- すやり霞（1000px で1周期。2枚並べて横に流す） -->
+      <g id="kasumiUnit">
+        <rect x="40"  y="0"  width="330" height="34" rx="17"/>
+        <rect x="150" y="26" width="260" height="30" rx="15"/>
+        <rect x="560" y="8"  width="300" height="32" rx="16"/>
+        <rect x="660" y="34" width="210" height="26" rx="13"/>
+      </g>
+    </defs>
+
+    <rect width="1000" height="1480" fill="url(#paperGrad)"/>
+
+    <!-- 梅の枝（左上） -->
+    <g id="ume" transform="translate(40 60)"></g>
+
+    <!-- きらめき -->
+    <g id="sparkles"></g>
+
+    <!-- 日の出 -->
+    <g id="sunGroup" transform="translate(725 1085)">
+      <circle r="250" fill="url(#sunGlow)" id="glow"/>
+      <g id="rays" stroke="#d9a94f" stroke-width="5" stroke-linecap="round" opacity=".55"></g>
+      <circle r="138" fill="#d2453a"/>
+      <circle r="138" fill="none" stroke="#e8775f" stroke-width="6" opacity=".6"/>
+    </g>
+
+    <!-- 奥の霞 -->
+    <g id="kasumiBack" fill="url(#kasumiGrad)" opacity=".55">
+      <use href="#kasumiUnit" x="0" y="0"/><use href="#kasumiUnit" x="1000" y="0"/>
+    </g>
+
+    <!-- 奥の丘 -->
+    <path d="M0 1130 C 160 1060, 330 1070, 470 1120 S 760 1180, 1000 1100 L1000 1480 L0 1480 Z" fill="#d6d1a2"/>
+    <!-- 手前の丘 -->
+    <path d="M0 1250 C 200 1200, 420 1215, 600 1262 S 880 1300, 1000 1270 L1000 1480 L0 1480 Z" fill="#b3bd86"/>
+
+    <!-- 手前の霞 -->
+    <g id="kasumiFront" fill="url(#kasumiGrad)" opacity=".7">
+      <use href="#kasumiUnit" x="0" y="0"/><use href="#kasumiUnit" x="1000" y="0"/>
+    </g>
+
+    <!-- ひつじ（親子） -->
+    <g id="sheepBig"  transform="translate(400 1312)"></g>
+    <g id="sheepSmall" transform="translate(205 1336) scale(.62)"></g>
+
+    <!-- 花びら -->
+    <g id="petals"></g>
+
+    <!-- 金の二重罫 -->
+    <rect x="34" y="34" width="932" height="1412" fill="none" stroke="#c4a35a" stroke-width="3"/>
+    <rect x="46" y="46" width="908" height="1388" fill="none" stroke="#c4a35a" stroke-width="1.2"/>
+  </svg>
+
+  <!-- ===== 文字（ここを差し替える） ===== -->
+  <div id="kashi" class="tate" data-field="kashi">謹賀新年</div>
+
+  <div id="body" class="tate" data-field="body">
+    <span class="line">旧年中は大変お世話になりました</span>
+    <span class="line">本年もどうぞよろしく</span>
+    <span class="line">お願い申し上げます</span>
+  </div>
+
+  <div id="date" class="tate" data-field="date">令和九年　元旦</div>
+  <div id="name" class="tate" data-field="name">山田　太郎</div>
+
+  <div id="seal" data-field="eto" aria-label="未年">未</div>
+  <div id="guides"></div>
+</div>
+
+<script>
+(() => {
+  /* ===== 設定 ===== */
+  const META = {
+    duration: 6,        // ループの長さ（秒）。周期運動はすべてこの約数にする
+    fps: 30,
+    width: 1000, height: 1480,
+    still: 0.9,         // 印刷用PNGを撮る時刻（文字がすべて読める瞬間）
+    year: 2027, era: "令和九年", eto: "未",
+    loop: true
+  };
+  const D = META.duration;
+  const TAU = Math.PI * 2;
+  const NS = "http://www.w3.org/2000/svg";
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, attrs, parent) => {
+    const n = document.createElementNS(NS, tag);
+    for (const k in attrs) n.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(n);
+    return n;
+  };
+  // シード付き乱数（Math.random は使わない：書き出しのたびに絵が変わるため）
+  function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+  const rand = mulberry32(2027);
+  const ease = (x) => x < .5 ? 4*x*x*x : 1 - Math.pow(-2*x+2, 3)/2;
+  const clamp01 = (x) => Math.max(0, Math.min(1, x));
+
+  /* ===== 絵の組み立て（一度だけ） ===== */
+  // 日の光（12本 → 30°回すと元に戻る）
+  const rays = $("rays");
+  for (let i = 0; i < 12; i++) {
+    const a = i * 30 * Math.PI / 180;
+    el("line", {x1: Math.cos(a)*165, y1: Math.sin(a)*165, x2: Math.cos(a)*225, y2: Math.sin(a)*225}, rays);
+  }
+
+  // ひつじ（オリジナルの図形。既存キャラクターに似せない）
+  function buildSheep(g){
+    const shadow = el("ellipse", {cx: 0, cy: 4, rx: 82, ry: 13, fill: "#6f7a4c", opacity: .35}, g);
+    const body = el("g", {}, g);
+    const legs = el("g", {fill: "#4a3b33"}, body);
+    [-58, -28, 18, 48].forEach((x) => el("rect", {x, y: -44, width: 15, height: 46, rx: 7}, legs));
+    const wool = el("g", {fill: "#fffdf6", stroke: "#e2d6bd", "stroke-width": 3}, body);
+    [[0,-100,58],[-52,-88,42],[52,-88,42],[-28,-138,40],[26,-140,42],[-66,-118,30],[64,-120,30],[0,-64,46],[-40,-62,34],[40,-62,34]]
+      .forEach(([cx,cy,r]) => el("circle", {cx, cy, r}, wool));
+    el("circle", {cx: 0, cy: -100, r: 50, fill: "#fffdf6"}, body); // 縫い目を消す
+    const head = el("g", {transform: "translate(82 -122)"}, body);
+    el("ellipse", {cx: -26, cy: -8, rx: 20, ry: 9, fill: "#4a3b33", transform: "rotate(-25 -26 -8)"}, head);
+    el("ellipse", {cx: 26, cy: -8, rx: 20, ry: 9, fill: "#4a3b33", transform: "rotate(25 26 -8)"}, head);
+    el("ellipse", {cx: 0, cy: 6, rx: 27, ry: 33, fill: "#4a3b33"}, head);
+    [[-12,-24,13],[4,-29,14],[16,-22,11]].forEach(([cx,cy,r]) => el("circle", {cx, cy, r, fill: "#fffdf6", stroke: "#e2d6bd", "stroke-width": 2}, head));
+    el("circle", {cx: -10, cy: 4, r: 4.2, fill: "#fff"}, head);
+    el("circle", {cx: 10, cy: 4, r: 4.2, fill: "#fff"}, head);
+    el("circle", {cx: -16, cy: 18, r: 6, fill: "#e98b8b", opacity: .55}, head);
+    el("circle", {cx: 16, cy: 18, r: 6, fill: "#e98b8b", opacity: .55}, head);
+    el("path", {d: "M-6 24 Q0 29 6 24", stroke: "#fffdf6", "stroke-width": 2.5, fill: "none", "stroke-linecap": "round"}, head);
+    return {shadow, body, head};
+  }
+  const big = buildSheep($("sheepBig"));
+  const small = buildSheep($("sheepSmall"));
+
+  // 梅の枝
+  const ume = $("ume");
+  el("path", {d: "M-40 0 C 60 30, 120 90, 170 170 S 250 300, 300 330", stroke: "#5b4636", "stroke-width": 11, fill: "none", "stroke-linecap": "round"}, ume);
+  el("path", {d: "M120 95 C 170 90, 210 70, 250 40", stroke: "#5b4636", "stroke-width": 6, fill: "none", "stroke-linecap": "round"}, ume);
+  el("path", {d: "M200 240 C 160 270, 130 300, 110 350", stroke: "#5b4636", "stroke-width": 5, fill: "none", "stroke-linecap": "round"}, ume);
+  const blossoms = [[60,32,1],[150,120,1.15],[250,40,.9],[205,250,1],[300,330,1.1],[112,350,.85],[90,60,.7],[175,195,.75]];
+  const umeFlowers = blossoms.map(([x,y,s], i) => {
+    const f = el("g", {transform: `translate(${x} ${y}) scale(${s})`}, ume);
+    const col = i % 3 === 2 ? "#fbe9ec" : "#df6d86";
+    for (let k = 0; k < 5; k++) {
+      const a = k * 72 * Math.PI / 180;
+      el("circle", {cx: Math.cos(a)*11, cy: Math.sin(a)*11, r: 11, fill: col}, f);
+    }
+    el("circle", {r: 5, fill: "#f2c75c"}, f);
+    return f;
+  });
+
+  // きらめき
+  const sparkles = $("sparkles");
+  const sparkleData = Array.from({length: 12}, () => ({
+    x: 70 + rand()*860, y: 860 + rand()*260, s: 6 + rand()*8, ph: rand(), n: 1 + Math.floor(rand()*3)
+  }));
+  const sparkleEls = sparkleData.map((d) => el("path", {
+    d: `M0 ${-d.s} L${d.s*.25} ${-d.s*.25} L${d.s} 0 L${d.s*.25} ${d.s*.25} L0 ${d.s} L${-d.s*.25} ${d.s*.25} L${-d.s} 0 L${-d.s*.25} ${-d.s*.25} Z`,
+    fill: "#e7c46b", transform: `translate(${d.x} ${d.y})`
+  }, sparkles));
+
+  // 花びら（1ループでちょうど1回落ちきる → 継ぎ目なし）
+  const petals = $("petals");
+  const petalData = Array.from({length: 16}, (_, i) => ({
+    x: 40 + rand()*920, ph: i/16 + rand()*.04, amp: 14 + rand()*26, sway: 1 + Math.floor(rand()*2),
+    spin: (rand() < .5 ? -1 : 1) * (1 + Math.floor(rand()*2)), s: .7 + rand()*.6, white: rand() < .3
+  }));
+  const petalEls = petalData.map((d) => el("ellipse", {rx: 9*d.s, ry: 5.5*d.s, fill: d.white ? "#fff6f2" : "#eb9fb0", opacity: .9}, petals));
+
+  /* ===== 時刻 t（秒）から1コマを描く ===== */
+  function render(t){
+    t = ((t % D) + D) % D;
+    const p = t / D;                     // 0〜1 のループ位相
+
+    // 賀詞を金の光が横切る（0.15〜0.55）。前後は墨一色なので継ぎ目なし
+    const sweep = ease(clamp01((p - .15) / .4));
+    $("kashi").style.backgroundPosition = `50% ${sweep * 100}%`;
+
+    // 日の出：光の放射がゆっくり回る＋光輪が呼吸
+    $("rays").setAttribute("transform", `rotate(${p * 30})`);
+    $("glow").setAttribute("transform", `scale(${1 + .05 * Math.sin(TAU * p * 2)})`);
+
+    // 霞：1ループで1000px（1周期）流れる
+    $("kasumiBack").setAttribute("transform", `translate(${-1000 * p} 1010)`);
+    $("kasumiFront").setAttribute("transform", `translate(${-1000 + 1000 * p} 1196)`);
+
+    // ひつじ：親は3回、子は4回はねる（整数回）
+    hop(big, p * 3, 30);
+    hop(small, p * 4 + .3, 34);
+
+    // 梅：枝がそよぐ、花がふるえる
+    $("ume").setAttribute("transform", `translate(40 60) rotate(${1.4 * Math.sin(TAU * p)})`);
+    umeFlowers.forEach((f, i) => {
+      const [x, y, s] = blossoms[i];
+      f.setAttribute("transform", `translate(${x} ${y}) scale(${s * (1 + .05 * Math.sin(TAU * (p * 2 + i * .13)))})`);
+    });
+
+    // きらめき
+    sparkleEls.forEach((e, i) => {
+      const d = sparkleData[i];
+      const k = Math.pow(Math.max(0, Math.sin(TAU * (p * d.n + d.ph))), 3);
+      e.setAttribute("opacity", k.toFixed(3));
+      e.setAttribute("transform", `translate(${d.x} ${d.y}) scale(${.4 + .6 * k})`);
+    });
+
+    // 花びら
+    petalEls.forEach((e, i) => {
+      const d = petalData[i];
+      const q = (p + d.ph) % 1;
+      const y = -40 + q * 1560;
+      const x = d.x + d.amp * Math.sin(TAU * (p * d.sway + d.ph));
+      e.setAttribute("transform", `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(360 * d.spin * p + d.ph * 360).toFixed(1)})`);
+    });
+  }
+
+  function hop(s, phase, height){
+    const f = phase % 1;
+    const air = Math.sin(Math.PI * f);              // 0→1→0
+    const y = -height * air;
+    // 着地の瞬間だけ少しつぶれる
+    const squash = f < .08 || f > .92 ? .94 : 1;
+    s.body.setAttribute("transform", `translate(0 ${y.toFixed(2)}) scale(${(2 - squash).toFixed(3)} ${squash})`);
+    s.shadow.setAttribute("transform", `scale(${(1 - .35 * air).toFixed(3)})`);
+    s.shadow.setAttribute("opacity", (.35 - .18 * air).toFixed(3));
+    s.head.setAttribute("transform", `translate(82 -122) rotate(${(-6 * air).toFixed(2)})`);
+  }
+
+  /* ===== 起動 ===== */
+  const q = new URLSearchParams(location.search);
+  window.__nengajo = { meta: META, setTime: (t) => render(t) };
+
+  if (q.has("guides")) document.body.classList.add("guides");
+  if (q.has("capture")) {
+    document.body.classList.add("capture");
+    render(META.still);
+    return;                                         // 書き出しスクリプトが setTime で動かす
+  }
+
+  const card = $("card");
+  const fit = () => {
+    const s = Math.min(innerWidth / META.width, innerHeight / META.height) * .96;
+    card.style.transform = `translate(-50%, -50%) scale(${s})`;
+  };
+  addEventListener("resize", fit); fit();
+
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduce || q.has("still")) { render(META.still); return; }
+  const t0 = performance.now();
+  const loop = (now) => { render((now - t0) / 1000); requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
