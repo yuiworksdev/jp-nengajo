@@ -161,15 +161,10 @@
     const t = frontTop(x); rect(hf, x, t, 1, H - t, C.hillF); px(hf, x, t, C.hillFHi);
     for (let y = t + 3; y < H - 6; y++) if (gr() < .035) px(hf, x, y, C.grassDot);
   }
-  const [umeC, um] = layer();
   const line = (ctx, x0, y0, x1, y1, c, w = 1) => {
     const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
     for (let i = 0; i <= n; i++) rect(ctx, x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, w, w, c);
   };
-  line(um, -2, 6, 10, 10, C.branch, 2); line(um, 10, 10, 20, 20, C.branch, 2);
-  line(um, 20, 20, 28, 34, C.branch, 2); line(um, 28, 34, 38, 43, C.branch, 2);
-  line(um, 15, 12, 24, 8, C.branch, 1); line(um, 24, 8, 31, 5, C.branch, 1);
-  line(um, 25, 30, 18, 37, C.branch, 1); line(um, 18, 37, 15, 44, C.branch, 1);
   const flowers = [[7,8,0],[19,18,0],[31,5,1],[26,30,0],[38,43,0],[15,44,1],[23,24,1]];
   const FLOWER = ["..p..", ".ppp.", "ppcpp", ".ppp.", ".p.p."];
   const umeFlower = (ctx, x, y, white) => FLOWER.forEach((r, j) => { for (let i = 0; i < 5; i++) {
@@ -362,7 +357,10 @@
     });
 
     // 梅：順に咲く
-    g.drawImage(umeC, 0, 0);
+      line(g, -2, 6, 10, 10, C.branch, 2); line(g, 10, 10, 20, 20, C.branch, 2);
+    line(g, 20, 20, 28, 34, C.branch, 2); line(g, 28, 34, 38, 43, C.branch, 2);
+    line(g, 15, 12, 24, 8, C.branch, 1); line(g, 24, 8, 31, 5, C.branch, 1);
+    line(g, 25, 30, 18, 37, C.branch, 1); line(g, 18, 37, 15, 44, C.branch, 1);
     flowers.forEach(([x, y, w], i) => {
       const open = t >= TL.bloom[0] + (TL.bloom[1] - TL.bloom[0]) * i / flowers.length;
       open ? umeFlower(g, x, y, w) : umeBud(g, x, y);

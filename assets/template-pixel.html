@@ -146,15 +146,10 @@
   }
 
   // 梅の枝（左上）
-  const [umeC, um] = layer();
   function line(ctx, x0, y0, x1, y1, c, w = 1) {
     const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
     for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, y = y0 + (y1 - y0) * i / n; rect(ctx, x, y, w, w, c); }
   }
-  line(um, -2, 6, 10, 10, C.branch, 2); line(um, 10, 10, 20, 20, C.branch, 2);
-  line(um, 20, 20, 28, 34, C.branch, 2); line(um, 28, 34, 38, 43, C.branch, 2);
-  line(um, 15, 12, 24, 8, C.branch, 1); line(um, 24, 8, 31, 5, C.branch, 1);
-  line(um, 25, 30, 18, 37, C.branch, 1); line(um, 18, 37, 15, 44, C.branch, 1);
   const flowers = [[7,8,0],[19,18,0],[31,5,1],[26,30,0],[38,43,0],[15,44,1],[23,24,1]];
   const FLOWER = ["..p..", ".ppp.", "ppcpp", ".ppp.", ".p.p."];
   const umeFlower = (ctx, x, y, white) => {
@@ -279,7 +274,10 @@
     });
 
     // 梅：枝は止め、花が順にまたたく
-    g.drawImage(umeC, 0, 0);
+      line(g, -2, 6, 10, 10, C.branch, 2); line(g, 10, 10, 20, 20, C.branch, 2);
+    line(g, 20, 20, 28, 34, C.branch, 2); line(g, 28, 34, 38, 43, C.branch, 2);
+    line(g, 15, 12, 24, 8, C.branch, 1); line(g, 24, 8, 31, 5, C.branch, 1);
+    line(g, 25, 30, 18, 37, C.branch, 1); line(g, 18, 37, 15, 44, C.branch, 1);
     flowers.forEach(([x, y, w], i) => {
       umeFlower(g, x, y, w);
       if (Math.sin(TAU * (p * 2 + i / flowers.length)) > .85) px(g, x, y, C.goldHi);
